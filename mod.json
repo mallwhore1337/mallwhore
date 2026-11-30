@@ -1,0 +1,375 @@
+{
+	"geode": "5.11.2",
+	"gd": {
+		"win": "2.2081"
+	},
+	"version": "v1.0.0",
+	"id": "1x.mallwhore",
+	"name": "mallwhore",
+	"developer": "1x",
+	"description": "Input buffer with a classic cheat-style menu. F3 opens it.",
+	"settings": {
+		"ui-accent": {
+			"type": "color",
+			"name": "Menu accent color",
+			"description": "Accent color of the menu. Pick a swatch in the menu, or set any color here (hex field and sliders).",
+			"default": "#4C7DDC"
+		},
+		"ui-background": {
+			"type": "color",
+			"name": "Menu background color",
+			"description": "Background color of the menu. Navy blue by default.",
+			"default": "#0E2240"
+		},
+		"ui-light": {
+			"type": "bool",
+			"name": "Light menu",
+			"description": "Light version of the menu (the moon / sun switch in the menu).",
+			"default": false
+		},
+		"custom-ticks": {
+			"type": "int",
+			"name": "Custom stage: max delay (ticks)",
+			"description": "Max delay for the CUSTOM F6 stage, for EVERY gamemode: cube, wave, ship, ball, UFO, robot, spider and swing all use this same value. This is how EARLY you may click or let go: an early input is held back tick by tick until the first timing whose path survives, so 10 frames early = delayed (up to) 10 frames. No frame cap: type any number (4 ticks = 1 frame at 60fps, 240 ticks = 1 second). For no limit at all, use the UNLIMITED F6 stage instead. Very big delays also need a bigger 'Prediction time budget' or the search runs out of time before reaching them.",
+			"default": 40,
+			"min": 0,
+			"max": 24000
+		},
+		"sim-budget-ms": {
+			"type": "float",
+			"name": "Prediction time budget (ms)",
+			"description": "Max time spent predicting per click. Higher = finds longer saves on big windows, but may hitch on dense levels. The UNLIMITED stage / very big custom delays need a big budget here to scan all the way out to far-away saves.",
+			"default": 8.0,
+			"min": 1.0,
+			"max": 500.0
+		},
+		"smart-prediction": {
+			"type": "bool",
+			"name": "Orb / pad / portal prediction",
+			"description": "Let the ghost use orbs, pads, gravity portals and speed portals. Wave gravity portals are still predicted when this is off so inverted transitions remain accurate. Turn off if you see glitches with objects.",
+			"default": true
+		},
+		"debug-console": {
+			"type": "bool",
+			"name": "Debug console window",
+			"description": "Also open a separate Windows console with the same log as the in-game console (F9). Needs a restart.",
+			"default": false
+		},
+		"ground-horizon": {
+			"type": "int",
+			"name": "Cube / ball lookahead (ticks)",
+			"description": "How far ahead the prediction looks for cube, ball and spider. A cube jump lasts about 100 ticks, so the old 48 never saw the landing. Higher = catches later hits but costs more time per click. v2.89: the mod adds 12 ticks (3 frames at 60 fps) on top of this when it decides, because a crash sitting just past the look-ahead used to read as 'safe now' and the input was passed straight through - it looked like the mod refused to click.",
+			"default": 130,
+			"min": 48,
+			"max": 240
+		},
+		"practice-only": {
+			"type": "bool",
+			"name": "Practice mode only",
+			"description": "ON: only buffer inputs in practice mode. OFF: buffer in every run.",
+			"default": false
+		},
+		"wave-horizon": {
+			"type": "int",
+			"name": "Wave lookahead (ticks)",
+			"description": "How far ahead the wave prediction looks (mini wave uses 15 ticks less). 65 = 65 normal / 50 mini. Longer sees crashes further away but costs more time per click.",
+			"default": 65,
+			"min": 20,
+			"max": 160
+		},
+		"flyer-horizon": {
+			"type": "int",
+			"name": "Ship / UFO / swing lookahead (ticks)",
+			"description": "How far ahead ship, UFO and swing predictions look. These modes used to be fixed at 48 ticks (12 frames) - shorter than one ship arc, UFO flap or swing flip - so the crash an early input caused usually landed past the look-ahead and the input passed through unsaved. 80 ticks = 20 frames at 60fps. Higher catches later crashes but costs more time per click. v2.89: the mod adds 12 ticks (3 frames at 60 fps) on top of this when it decides, because a crash sitting just past the look-ahead used to read as 'safe now' and the input was passed straight through - it looked like the mod refused to click.",
+			"default": 80,
+			"min": 48,
+			"max": 240
+		},
+		"orb-assume-hit": {
+			"type": "bool",
+			"name": "Orbs: assume you click them (calculation mode)",
+			"description": "The prediction clicks every orb it touches, as if you hit it on time. Turn off if it predicts deaths for orbs you normally skip.",
+			"default": true
+		},
+		"orb-try-both": {
+			"type": "bool",
+			"name": "Orbs: also try the other choice",
+			"description": "If a prediction touches an orb and dies, run it again with the opposite orb choice (click / skip) and keep the better one, like a player who only clicks the orb when needed.",
+			"default": true
+		},
+		"avoid-moving-objects": {
+			"type": "bool",
+			"name": "Don't buffer near moving objects",
+			"description": "Experimental. The prediction sees the level frozen at your click. If the ghost's path touches spikes or blocks that moved recently (move/rotate triggers), the input goes through untouched instead of being delayed. Can cancel good saves on levels with lots of movement.",
+			"default": false
+		},
+		"wave-auto-release": {
+			"type": "bool",
+			"name": "Wave auto-release",
+			"description": "While you hold in wave, if holding would crash within the window below and letting go clearly survives, the mod lets go for you. Your own release is then ignored. Practice mode only, unless 'Auto-release in normal runs' is on.",
+			"default": false
+		},
+		"auto-release-window": {
+			"type": "int",
+			"name": "Auto-release window (ticks)",
+			"description": "Auto-release only fires when holding would crash within this many ticks. Small = lets go at the last moment. 4 ticks = 1 frame at 60fps.",
+			"default": 6,
+			"min": 2,
+			"max": 24
+		},
+		"drift-check": {
+			"type": "bool",
+			"name": "Drift check (debug)",
+			"description": "After each input, compare where the prediction said you'd go with where you actually went, and log the biggest gap in the in-game console (F9). Use it to see how precise the predictions are on a level.",
+			"default": false
+		},
+		"wave-spam-gap": {
+			"type": "int",
+			"name": "Wave spam: max gap (ticks)",
+			"description": "Wave (v4.6 rules only): presses/releases closer together than this count as spam. After 3 in a row, those inputs go straight to the game until you pause. 6 ticks = 1.5 frames at 60fps. Upside-down wave uses at most 6 ticks. v2.94: the default (cube-style) wave now tolerates 5 fast inputs in a row instead of 3 before it is treated as spam, so Tidal Wave style spam stays buffered; this setting still controls the v4.6 spam path and the \"spam\" log line.",
+			"default": 6,
+			"min": 4,
+			"max": 40
+		},
+		"orb-align": {
+			"type": "bool",
+			"name": "Orb alignment",
+			"description": "If an airborne press misses the first orb ahead, hold it until that same orb can be activated. Fully safe timings are preferred, but an orb-activating timing can be used even if no safe path is predicted. A press already touching an orb passes through unchanged, unless 'Orb timing' is on and another tick inside that orb survives longer. Works for every mode except ship and wave. Needs 'Orb / pad / portal prediction'.",
+			"default": true
+		},
+		"orb-align-ticks": {
+			"type": "int",
+			"name": "Orb alignment: max delay (ticks)",
+			"description": "How early a press may be and still be moved onto the orb - and how far into the orb an already-inside press may be re-timed. Every tick while you pass through the orb is tried and the middle of the safe click window is used, which is what makes frame-perfect orbs much easier. No frame cap. 32 ticks = 8 frames at 60fps, 60 ticks = 15 frames. Bigger values also need a bigger 'Prediction time budget'. v2.94: if there is no orb inside this window, airborne cube / ship presses probe further ahead (up to 120 ticks / the F6 stage) and are held until a tick inside that orb clears the whole look-ahead, so an orb in open air is no longer skipped because nothing above or below it made the press look like a death.",
+			"default": 32,
+			"min": 1,
+			"max": 24000
+		},
+		"wave-v46": {
+			"type": "bool",
+			"name": "Wave: old v4.6 logic",
+			"description": "Use the old v4.6 wave rules (big-gain bar, 1-tick queued opposite). Off = the cube-style wave: a crash you could still turn away from counts as safe, and the smallest delay that clears the obstacle wins.",
+			"default": false
+		},
+		"wave-safety-margin": {
+			"type": "bool",
+			"name": "Wave: safety margin",
+			"description": "When a wave save is found, use a delay with one tick of room on both sides instead of the one that only just clears the spike, so tiny differences in the real run can't clip it. Can add 1 tick (0.25f) to some saves. v2.94: wave also gets the best-effort save (the setting below): when no timing clears the look-ahead, the timing that lives longest is still used if it buys 3 frames over pressing now and dies past the late-crash line. On Tidal Wave style spam, where nothing is ever fully clear, that is the difference between a click that is buffered and one that is not.",
+			"default": true
+		},
+		"orb-align-ground": {
+			"type": "bool",
+			"name": "Orb alignment: also from the ground",
+			"description": "Off (default): a press made while standing on the ground is a normal jump. v2.93: if that jump is predicted to kill you, the press is held back until the ghost is inside the orb ahead instead - click an orb from a platform to fall or fly somewhere, and the mod no longer turns that click into a jump into whatever is in front of you (it only does this when the click actually fires the orb; a jump that works is never changed). On: ground presses are always tried against an orb first, even when the jump would be fine.",
+			"default": false
+		},
+		"full-ghost-state": {
+			"type": "bool",
+			"name": "Full ghost state (v2.8)",
+			"description": "Copy the full player state (slopes, timers, forces, dash...) into the prediction ghost. Turn off to go back to the v2.7 ghost if predictions feel worse.",
+			"default": true
+		},
+		"robot-smart": {
+			"type": "bool",
+			"name": "Robot: smart jumps",
+			"description": "Robot presses and releases are always buffered like every other mode: an early click is delayed, and an early release is held longer. ON additionally lets a press count as safe with a longer hold that your buffered release can actually reach (up to your F6 stage); shorter holds do not count unless robot auto-release is on, since nothing else can make you let go earlier. OFF models only your usual robot hold.",
+			"default": true
+		},
+		"robot-auto-release": {
+			"type": "bool",
+			"name": "Robot auto-release",
+			"description": "While you hold a robot jump, if holding longer would crash within the auto-release window and letting go survives, the mod lets go for you. Your own release is then ignored. Practice mode only, unless 'Auto-release in normal runs' is on.",
+			"default": false
+		},
+		"level-memory": {
+			"type": "bool",
+			"name": "Level memory (learns from your runs)",
+			"description": "Remembers, per level and per spot, which delays worked, where saves ended in deaths and where you keep dying. Delays that worked before are tried first; spots where saves keep failing are left alone; orange dots in the path view mark spots where you die a lot. F11 forgets the current level.",
+			"default": true
+		},
+		"auto-release-normal-runs": {
+			"type": "bool",
+			"name": "Auto-release in normal runs",
+			"description": "Let auto-release (wave / robot / dash) also work outside practice mode. Never use it for verified or leaderboard runs.",
+			"default": false
+		},
+		"spider-smart": {
+			"type": "bool",
+			"name": "Spider: smart flips",
+			"description": "A spider flip counts as done once you stand on the new surface for 20 ticks (5 frames), and a crash you could have avoided by flipping back counts as safe only if flipping back clears by 6 frames. Saves must fully clear, not just live a little longer. Stops the spider from delaying flips because of obstacles that need your next click.",
+			"default": true
+		},
+		"dash-auto-release": {
+			"type": "bool",
+			"name": "Dash orb auto-release",
+			"description": "While you hold a dash, if holding longer would crash within the auto-release window and letting go survives, the mod lets go for you (your own release is then ignored). Practice mode only, unless 'Auto-release in normal runs' is on.",
+			"default": false
+		},
+		"perf-log": {
+			"type": "bool",
+			"name": "Performance log (debug)",
+			"description": "After each click, log in the console (F9) how long its predictions took, how many runs and ghost ticks it used, and the cost per ghost tick. Changes nothing about the decisions.",
+			"default": false
+		},
+		"ship-buffer": {
+			"type": "bool",
+			"name": "Ship: buffer inputs",
+			"description": "Buffer ship presses and releases, with the same max delay (F6 stage) as every other gamemode. v2.94: ship is the easiest mode to buffer again. Fast ship taps are NEVER treated as spam (that guard used to pass 3 fast taps in a row straight to the game - the flick you buffered never reached the buffer), and a tap that already survives the look-ahead is left exactly where it is instead of being re-searched for a \"safer spot\", so straight-fly feathering keeps its line. The straight-fly band was 48 units (1.6 blocks) - ordinary feather recovery read as wobbly and got retimed, which is what made the ship feel uncontrollable; it is now 90 units (180 mini). Ship orb clicks are buffered like cube ones: an early press is held onto the orb, a click inside an orb is retimed within it, and both need a path that clears the whole look-ahead. A crash still only counts if the opposite input 8 / 16 / 24 ticks before it cannot recover. Repeated alternating feather taps are recognised as straight-flying and never bypassed. Off = ship is never touched.",
+			"default": true
+		},
+		"orb-timing": {
+			"type": "bool",
+			"name": "Orb timing",
+			"description": "For frame-perfect orbs, retry timings while passing through the same orb. v2.94: covers ship orb clicks too. A press made while already inside an orb counts as safe only if it also survives with you half a tick ahead of and behind (see 'Robust saves'). Otherwise every tick of the pass through the same orb is tried: a tick that clears the look-ahead wins, and when your click does not clear it any tick that lives longer is used as well. An early press in front of an orb that has nothing above or below it is still held onto the orb (the orb path has to live past the late-crash line), instead of being applied where it misses the orb - that was the \"some orbs are just skipped\" case. It never picks the last tick you are still touching the orb on. Needs 'Orb alignment' and 'Orb / pad / portal prediction'.",
+			"default": true
+		},
+		"cube-late-crash": {
+			"type": "int",
+			"name": "Cube: ignore crashes after (ticks)",
+			"description": "If pressing now only crashes long after the jump landed, the crash may be the next obstacle's, not this click's. The search is skipped only when the time between landing and crashing is at least your whole buffer (F6 stage) - then no delay you allow could still be in the air at the crash. With a big / unlimited buffer, very early clicks (jump lands, then runs into the spike you meant to jump) are searched and saved. v2.88: this distance is also the line for best-effort saves - when no delay survives the whole look-ahead, the delay that lives longest is still used if its crash is at least this far away and it buys you at least 3 frames over pressing now (the console shows 'best effort, crash tN'). 90 ticks = about 0.37 s. 0 = always search, and no best-effort saves.",
+			"default": 90,
+			"min": 0,
+			"max": 240
+		},
+		"predict-moving-objects": {
+			"type": "bool",
+			"name": "Predict moving objects (experimental)",
+			"description": "Spikes, saws and blocks near your path that are moving right now (move / rotate triggers) are moved along their current motion during predictions: straight lines, curved / circular paths and spinning, so saves account for where they will be. Easing (speeding up / slowing down) isn't predicted. Turn 'Don't buffer near moving objects' off when using this.",
+			"default": false
+		},
+		"robust-saves": {
+			"type": "bool",
+			"name": "Robust saves",
+			"description": "Before a save is used, it is also tested with you slightly ahead of and behind your real position (about half a tick). Saves that only work at the exact spot are swapped for a nearby delay that survives all three, if there is one. v2.90: the same test now also decides whether an input is 'safe as it is' - before, a click that only survived at the exact predicted spot was passed through as safe and then killed you for real. If your click only works at the exact spot the search runs; if no delay holds up better than your click, the click still goes through untouched. Costs a few extra predictions per click, not per normal click when nothing is borderline.",
+			"default": true
+		},
+		"ignore-touching-hazards": {
+			"type": "bool",
+			"name": "Ignore hazards you're touching",
+			"description": "Spikes / saws that overlap you at the moment of the click while you're alive can't be what kills you (e.g. a spike the level makes follow the player, or noclip), so predictions ignore them. Fixes predictions that died on their very first tick (GRIEF's wave). v2.91: only a hazard that reaches the MIDDLE of your hitbox counts as 'you're touching it' (the middle 40%). Before, the full object rect was used, and GD's hazard rects are bigger than the boxes that kill you - so in tight sections almost every spike you were merely close to was ignored for a whole prediction, which made the run read safe and stopped the mod from saving you.",
+			"default": true
+		},
+		"death-log": {
+			"type": "bool",
+			"name": "Death log (debug)",
+			"description": "On every 'no save', log what killed the prediction ghost (object ID, type, where it is relative to you, hitboxes). Ghost deaths in the first 3 ticks are always logged. Use it with F8 when a level predicts badly.",
+			"default": false
+		},
+		"explain-inputs": {
+			"type": "bool",
+			"name": "Explain every input (debug)",
+			"description": "Also log the inputs that were passed straight to the game and why: safe as it is, spam guard, late-crash rule, max delay 0. Busy log; turn on to see what the mod does in a part, then use F8.",
+			"default": false
+		},
+		"cbf-sync": {
+			"type": "bool",
+			"name": "Click Between Frames sync",
+			"description": "With the Click Between Frames mod, a click lands partway through a physics tick. The prediction then starts from that exact moment, and delayed inputs land on the tick the prediction tested. Has no effect without CBF.",
+			"default": true
+		},
+		"low-latency": {
+			"type": "bool",
+			"name": "Low latency mode",
+			"description": "For players who feel the buffer as lag or delayed clicks: clicks made while a delay is waiting are not shifted after it (no chain of delayed clicks), delays are at most 1 frame, searches are capped at 3 ms (no frame hitches), and robust saves / wave margin (which can add a tick) are off.",
+			"default": false
+		},
+		"ufo-smart": {
+			"type": "bool",
+			"name": "UFO: smart flaps",
+			"description": "A UFO crash only counts if one more flap 6 / 12 / 18 ticks before it couldn't have saved you, landing on something counts as safe, the smallest delay that works wins, and fast flapping goes straight through (spam guard). Off = UFO uses the plain rules like before.",
+			"default": true
+		},
+		"more-time-death-spots": {
+			"type": "bool",
+			"name": "More time at spots you keep dying",
+			"description": "At a spot where level memory has seen you die 2+ times, an input that is only safe if your next input comes in time (wave / ship / UFO / spider) gets the small delay that pushes the crash furthest away, so you have more time to react. Normal play elsewhere is not affected. Needs Level memory.",
+			"default": true
+		},
+		"ship-spam-gap": {
+			"type": "int",
+			"name": "Ship: spam gap (ticks)",
+			"description": "Ship is steered by feathering. v2.94: ship taps are never counted as spam at all - every fast ship input is buffered, so flicks are not skipped. This value is kept for older configs and for how fast inputs are grouped in the log; the normal spam gap only applies to UFO / ball / swing. 4 ticks = 1 frame at 60fps.",
+			"default": 6,
+			"min": 2,
+			"max": 40
+		},
+		"ball-smart": {
+			"type": "bool",
+			"name": "Ball: smart flips",
+			"description": "Ball flips that land after only a few ticks (tight corridors) count as landings, a flip is only called safe after rolling 16 ticks (4 frames) on the new surface, a crash you could have avoided by flipping back (clearing by 6 frames) counts as safe, saves must fully clear like cube jumps, and fast flipping goes straight through (spam guard).",
+			"default": true
+		},
+		"swing-smart": {
+			"type": "bool",
+			"name": "Swing: smart flips",
+			"description": "A swing flip counts as safe if one more flip in time would have saved it (like the UFO), and fast flipping goes straight through (spam guard).",
+			"default": true
+		},
+		"training-mode": {
+			"type": "bool",
+			"name": "Training mode (hints only)",
+			"description": "The buffer still predicts every input but never delays it. When an input would have been saved, a hint shows how early you were (e.g. 'click 0.5f early'), so you learn the timing yourself.",
+			"default": false
+		},
+		"per-level-settings": {
+			"type": "bool",
+			"name": "Per-level settings",
+			"description": "The menu switches are remembered for each level and come back when you open it again. The stage (F6) and low latency are the same for every level.",
+			"default": false
+		},
+		"death-heatmap": {
+			"type": "bool",
+			"name": "Death heatmap",
+			"description": "Red marks on the progress bar where level memory saw you die; brighter = more deaths.",
+			"default": true
+		},
+		"save-ding": {
+			"type": "bool",
+			"name": "Ding on save",
+			"description": "Plays a short ding every time the buffer saves one of your clicks.",
+			"default": true
+		},
+		"performance-mode": {
+			"type": "bool",
+			"name": "Performance mode",
+			"description": "For PCs that drop frames when you click: predictions get at most 4 ms per click, no extra robustness checks, and the drift check and live path view are off. Saves can be a little less precise. It no longer switches orb timing off (v2.86).",
+			"default": false
+		},
+		"auto-budget": {
+			"type": "bool",
+			"name": "Auto time budget",
+			"description": "Caps each click's prediction time at about one frame at your FPS, and at 4 ms while the game is already dropping frames, so predictions don't make hitches worse. Stages over 16f (64 ticks) are exempt: scanning out to saves that far away takes more than a frame, so those stages use the time budget setting as it is.",
+			"default": true
+		},
+		"key-stage": {
+			"type": "string",
+			"name": "Key: change stage",
+			"description": "F1-F12, a letter (A-Z) or a number (0-9). Empty or None = no key.",
+			"default": "F6"
+		},
+		"key-export": {
+			"type": "string",
+			"name": "Key: copy console log",
+			"description": "F1-F12, a letter (A-Z) or a number (0-9). Empty or None = no key.",
+			"default": "F8"
+		},
+		"key-console": {
+			"type": "string",
+			"name": "Key: show / hide console",
+			"description": "F1-F12, a letter (A-Z) or a number (0-9). Empty or None = no key.",
+			"default": "F9"
+		},
+		"key-path": {
+			"type": "string",
+			"name": "Key: path view",
+			"description": "F1-F12, a letter (A-Z) or a number (0-9). Empty or None = no key.",
+			"default": "F10"
+		},
+		"key-forget": {
+			"type": "string",
+			"name": "Key: forget this level",
+			"description": "F1-F12, a letter (A-Z) or a number (0-9). Empty or None = no key.",
+			"default": "F11"
+		}
+	}
+}
